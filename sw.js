@@ -1,9 +1,11 @@
-const SHELL_CACHE = 'tamrini-shell-v2'
+const SHELL_CACHE = 'tamrini-shell-v3'
 const DATA_CACHE = 'tamrini-3d-v1'
 
 const SHELL_FILES = [
   './',
   './index.html',
+  './i18n-ar.js',
+  './app-plus.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
