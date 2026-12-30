@@ -179,7 +179,21 @@
     }
   }
 
-  // Onboarding
+  // Onboarding (10 image steps + Name registration)
+  const ONBOARDING_STEPS = [
+    { img: './onboarding/step-1.jpg', title: 'مرحباً بك في تمريني', key: 'gender', options: ['ذكر', 'أنثى'] },
+    { img: './onboarding/step-2.jpg', title: 'ما هو هدفك الرئيسي؟', key: 'goal', options: ['بناء العضلات', 'حرق الدهون والتنشيف', 'اللياقة والقوة العامة'] },
+    { img: './onboarding/step-3.jpg', title: 'مستوى الخبرة في التمرين', key: 'level', options: ['مبتدئ', 'متوسط', 'متقدم'] },
+    { img: './onboarding/step-4.jpg', title: 'كم يوم تتمرن أسبوعياً؟', key: 'daysPerWeek', options: ['3 أيام', '4 أيام', '5 أيام', '6 أيام'] },
+    { img: './onboarding/step-5.jpg', title: 'مكان التمرين المفضل', key: 'place', options: ['النادي (الجيم)', 'المنزل بأدوات', 'المنزل بدون أدوات'] },
+    { img: './onboarding/step-6.jpg', title: 'التركيز العضلي الأساسي', key: 'focus', options: ['جسم كامل', 'الجزء العلوي', 'الجزء السفلي', 'تناسق شامل'] },
+    { img: './onboarding/step-7.jpg', title: 'مدة الحصة التدريبية', key: 'duration', options: ['30 دقيقة', '45 دقيقة', '60 دقيقة', '90 دقيقة'] },
+    { img: './onboarding/step-8.jpg', title: 'الالتزام بالتغذية والبروتين', key: 'nutrition', options: ['نظام عالي البروتين', 'نظام متوازن', 'أحتاج مساعدة في التغذية'] },
+    { img: './onboarding/step-9.jpg', title: 'هل لديك إصابات سابقة؟', key: 'injuries', options: ['لا توجد إصابات', 'الركبة', 'أسفل الظهر', 'الكتف'] },
+    { img: './onboarding/step-10.jpg', title: 'جاهز لبدء رحلتك؟', key: 'motivation', options: ['نعم، متحمس جداً! 🔥', 'سأبدأ تدريجياً 💪'] },
+  ];
+  let obStep = 0;
+
   function renderOnboarding() {
     const overlay = document.getElementById('onboarding-overlay');
     if (!overlay) return;
@@ -188,52 +202,105 @@
       return;
     }
     overlay.hidden = false;
+    state.profileDetails = state.profileDetails || {};
+
+    if (obStep < ONBOARDING_STEPS.length) {
+      const s = ONBOARDING_STEPS[obStep];
+      const selected = state.profileDetails[s.key] || s.options[0];
+      state.profileDetails[s.key] = selected;
+      overlay.innerHTML = `
+        <div class="onboarding-box" style="text-align:center;">
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;">خطوة ${obStep + 1} من ${ONBOARDING_STEPS.length + 1}</div>
+          <img src="${s.img}" alt="${s.title}" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px;margin-bottom:12px;background:var(--surface-subtle);" />
+          <h3 style="margin:0 0 12px;font-size:18px;">${s.title}</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+            ${s.options
+              .map(
+                (opt) => `
+              <button type="button" class="${selected === opt ? 'plus-btn' : 'plus-btn-secondary'} ob-opt-btn" data-opt="${opt}" style="width:100%;padding:11px;">
+                ${opt}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+          <div style="display:flex;gap:8px;">
+            ${obStep > 0 ? '<button id="ob-prev" type="button" class="plus-btn-secondary" style="flex:1;">السابق</button>' : ''}
+            <button id="ob-next" type="button" class="plus-btn" style="flex:2;">التالي</button>
+          </div>
+        </div>
+      `;
+      overlay.querySelectorAll('.ob-opt-btn').forEach((b) => {
+        b.onclick = () => {
+          state.profileDetails[s.key] = b.dataset.opt;
+          if (s.key === 'goal') state.goal = b.dataset.opt;
+          renderOnboarding();
+        };
+      });
+      const prevBtn = overlay.querySelector('#ob-prev');
+      if (prevBtn) prevBtn.onclick = () => { obStep--; renderOnboarding(); };
+      overlay.querySelector('#ob-next').onclick = () => { obStep++; renderOnboarding(); };
+      return;
+    }
+
     overlay.innerHTML = `
       <div class="onboarding-box">
+        <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">الخطوة الأخيرة: تسجيل الاسم</div>
         <h2 style="margin:0 0 6px;font-size:22px;">مرحباً بك في تمريني 3D 💪</h2>
-        <p style="margin:0 0 18px;font-size:13.5px;color:var(--ink-muted);">سجل بياناتك للبدء وتخصيص جدولك وتنبيهاتك</p>
-        <div class="field" style="margin-bottom:12px;">
+        <p style="margin:0 0 16px;font-size:13.5px;color:var(--ink-muted);">سجل اسمك واختر أوقات التنبيهات من البطاقات أدناه</p>
+        <div class="field" style="margin-bottom:14px;">
           <label>الاسم الكامل</label>
           <input id="ob-name" class="plus-input" type="text" placeholder="مثال: أحمد علي" value="${state.name || ''}" />
         </div>
-        <div class="field" style="margin-bottom:12px;">
+        <div class="field" style="margin-bottom:14px;">
           <label>نوع الحساب</label>
-          <select id="ob-role" class="plus-input">
-            <option value="trainee" ${state.role === 'trainee' ? 'selected' : ''}>متدرب</option>
-            <option value="coach" ${state.role === 'coach' ? 'selected' : ''}>مدرب (أدمن)</option>
-          </select>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="${state.role !== 'coach' ? 'plus-btn' : 'plus-btn-secondary'} ob-role-btn" data-role="trainee" style="flex:1;">متدرب</button>
+            <button type="button" class="${state.role === 'coach' ? 'plus-btn' : 'plus-btn-secondary'} ob-role-btn" data-role="coach" style="flex:1;">مدرب (أدمن)</button>
+          </div>
         </div>
-        <div class="field" id="ob-coach-wrap" style="margin-bottom:12px;display:${state.role === 'coach' ? 'flex' : 'none'};">
+        <div class="field" id="ob-coach-wrap" style="margin-bottom:14px;display:${state.role === 'coach' ? 'flex' : 'none'};">
           <label>رمز المدرب (الافتراضي: COACH2026)</label>
           <input id="ob-coach-code" class="plus-input" type="password" placeholder="أدخل رمز المدرب" />
         </div>
-        <div class="field" style="margin-bottom:12px;">
-          <label>الهدف</label>
-          <select id="ob-goal" class="plus-input">
-            <option value="بناء العضلات">بناء العضلات</option>
-            <option value="حرق الدهون والتنشيف">حرق الدهون والتنشيف</option>
-            <option value="اللياقة والقوة العامة">اللياقة والقوة العامة</option>
-          </select>
-        </div>
-        <div class="fields-grid-2" style="margin-bottom:16px;">
-          <div class="field">
-            <label>وقت التمرين اليومي</label>
-            <input id="ob-workout-time" class="plus-input" type="time" value="${state.workoutTime}" />
-          </div>
-          <div class="field">
-            <label>تذكير البروتين صباحاً</label>
-            <input id="ob-prot-am" class="plus-input" type="time" value="${state.proteinMorning}" />
+        <div class="field" style="margin-bottom:14px;">
+          <label>وقت التمرين اليومي</label>
+          <div class="time-chips">
+            ${['16:00', '18:00', '20:00', '21:00'].map((t) => `<button type="button" class="time-chip ob-wt-chip ${state.workoutTime === t ? 'active' : ''}" data-t="${t}">${t}</button>`).join('')}
           </div>
         </div>
-        <button id="ob-start" type="button" class="plus-btn" style="width:100%;padding:13px;">ابدأ الآن</button>
+        <div class="field" style="margin-bottom:18px;">
+          <label>تذكير البروتين صباحاً</label>
+          <div class="time-chips">
+            ${['08:00', '09:00', '10:00', '11:00'].map((t) => `<button type="button" class="time-chip ob-pa-chip ${state.proteinMorning === t ? 'active' : ''}" data-t="${t}">${t}</button>`).join('')}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="ob-prev" type="button" class="plus-btn-secondary" style="flex:1;">السابق</button>
+          <button id="ob-start" type="button" class="plus-btn" style="flex:2;padding:13px;">ابدأ الآن</button>
+        </div>
       </div>
     `;
 
-    const roleSel = overlay.querySelector('#ob-role');
-    const coachWrap = overlay.querySelector('#ob-coach-wrap');
-    roleSel.onchange = () => {
-      coachWrap.style.display = roleSel.value === 'coach' ? 'flex' : 'none';
-    };
+    overlay.querySelectorAll('.ob-role-btn').forEach((b) => {
+      b.onclick = () => {
+        state.role = b.dataset.role;
+        renderOnboarding();
+      };
+    });
+    overlay.querySelectorAll('.ob-wt-chip').forEach((b) => {
+      b.onclick = () => {
+        state.workoutTime = b.dataset.t;
+        renderOnboarding();
+      };
+    });
+    overlay.querySelectorAll('.ob-pa-chip').forEach((b) => {
+      b.onclick = () => {
+        state.proteinMorning = b.dataset.t;
+        renderOnboarding();
+      };
+    });
+    overlay.querySelector('#ob-prev').onclick = () => { obStep--; renderOnboarding(); };
 
     overlay.querySelector('#ob-start').onclick = () => {
       const name = overlay.querySelector('#ob-name').value.trim();
@@ -241,8 +308,7 @@
         alert('يرجى كتابة الاسم أولاً');
         return;
       }
-      const role = roleSel.value;
-      if (role === 'coach') {
+      if (state.role === 'coach') {
         const code = overlay.querySelector('#ob-coach-code').value.trim();
         if (code !== state.coachCode) {
           alert('رمز المدرب غير صحيح');
@@ -250,10 +316,6 @@
         }
       }
       state.name = name;
-      state.role = role;
-      state.goal = overlay.querySelector('#ob-goal').value;
-      state.workoutTime = overlay.querySelector('#ob-workout-time').value || '18:00';
-      state.proteinMorning = overlay.querySelector('#ob-prot-am').value || '09:00';
       state.onboarded = true;
       saveState();
       overlay.hidden = true;
@@ -415,21 +477,25 @@
 
       <div class="plus-card">
         <h3>تنبيهات التمرين والبروتين 🔔</h3>
-        <div class="field" style="margin-bottom:10px;">
+        <div class="field" style="margin-bottom:12px;">
           <label>وقت التمرين اليومي ("هل تمرنت اليوم؟")</label>
-          <input id="set-workout-time" class="plus-input" type="time" value="${state.workoutTime}" />
-        </div>
-        <div class="fields-grid-2" style="margin-bottom:10px;">
-          <div class="field">
-            <label>البروتين صباحاً</label>
-            <input id="set-prot-am" class="plus-input" type="time" value="${state.proteinMorning}" />
-          </div>
-          <div class="field">
-            <label>البروتين عصراً</label>
-            <input id="set-prot-pm" class="plus-input" type="time" value="${state.proteinAfternoon}" />
+          <div class="time-chips">
+            ${['16:00', '17:00', '18:00', '19:00', '20:00', '21:00'].map((t) => `<button type="button" class="time-chip set-wt-chip ${state.workoutTime === t ? 'active' : ''}" data-t="${t}">${t}</button>`).join('')}
           </div>
         </div>
-        <button id="set-save-times" type="button" class="plus-btn" style="width:100%;">حفظ أوقات التنبيهات</button>
+        <div class="field" style="margin-bottom:12px;">
+          <label>البروتين صباحاً</label>
+          <div class="time-chips">
+            ${['08:00', '09:00', '10:00', '11:00'].map((t) => `<button type="button" class="time-chip set-pa-chip ${state.proteinMorning === t ? 'active' : ''}" data-t="${t}">${t}</button>`).join('')}
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>البروتين عصراً</label>
+          <div class="time-chips">
+            ${['15:00', '16:00', '17:00', '18:00'].map((t) => `<button type="button" class="time-chip set-pp-chip ${state.proteinAfternoon === t ? 'active' : ''}" data-t="${t}">${t}</button>`).join('')}
+          </div>
+        </div>
+        <button id="set-save-times" type="button" class="plus-btn" style="width:100%;">حفظ أوقات التنبيهات ✓</button>
       </div>
 
       ${
@@ -469,10 +535,16 @@
       renderSettingsView();
     };
 
+    view.querySelectorAll('.set-wt-chip').forEach((b) => {
+      b.onclick = () => { state.workoutTime = b.dataset.t; renderSettingsView(); };
+    });
+    view.querySelectorAll('.set-pa-chip').forEach((b) => {
+      b.onclick = () => { state.proteinMorning = b.dataset.t; renderSettingsView(); };
+    });
+    view.querySelectorAll('.set-pp-chip').forEach((b) => {
+      b.onclick = () => { state.proteinAfternoon = b.dataset.t; renderSettingsView(); };
+    });
     view.querySelector('#set-save-times').onclick = () => {
-      state.workoutTime = view.querySelector('#set-workout-time').value || '18:00';
-      state.proteinMorning = view.querySelector('#set-prot-am').value || '09:00';
-      state.proteinAfternoon = view.querySelector('#set-prot-pm').value || '16:00';
       saveState();
       addNotification('تم تحديث التنبيهات ✓', 'سيتم تذكيرك في الأوقات المحددة.');
     };
